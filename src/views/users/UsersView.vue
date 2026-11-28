@@ -175,13 +175,10 @@ const loadUsers = async () => {
 
 const loadRoles = async () => {
   try {
-    // Endpoint de roles (lo crearemos después). Por ahora estático:
-    roles.value = [
-      { id: 1, nombre: 'superadmin' },
-      { id: 2, nombre: 'admin' },
-    ]
+    const { data } = await api.get('/roles')
+    roles.value = data.data
   } catch (e) {
-    console.error(e)
+    console.error('Error cargando roles', e)
   }
 }
 
