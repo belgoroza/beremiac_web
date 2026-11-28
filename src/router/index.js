@@ -27,6 +27,19 @@ const routes = [
     component: () => import('../views/roles/RolesView.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/dashboard/prestadores',
+    name: 'prestadores',
+    component: () => import('../views/prestadores/PrestadoresView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/dashboard/especialidades',
+    name: 'especialidades',
+    component: () => import('../views/especialidades/EspecialidadesView.vue'),
+    meta: { requiresAuth: true }
+  },
+
 ]
 
 const router = createRouter({
