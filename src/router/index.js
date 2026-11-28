@@ -1,0 +1,42 @@
+// beremiac_front/src/router/index.js
+import { createRouter, createWebHistory } from 'vue-router'
+
+const routes = [
+  {
+    path: '/',
+    redirect: '/login'
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/auth/LoginView.vue'),
+    meta: { guestOnly: true }
+  },
+  {
+    path: '/dashboard',
+    name: 'dashboard',
+    component: () => import('../views/dashboard/DashboardView.vue'),
+    meta: { requiresAuth: true }
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('beremiac_token')
+  const isAuth = !!token
+
+  if (to.meta.requiresAuth && !isAuth) {
+    next('/login')
+  } else if (to.meta.guestOnly && isAuth) {
+    next('/dashboard')
+  } else {
+    next()
+  }
+})
+
+export default router
+
