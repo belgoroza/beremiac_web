@@ -13,8 +13,9 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('beremiac_token')
     if (token) {
+      // Enviamos ambos por compatibilidad
       config.headers.Authorization = `Bearer ${token}`
-      config.headers['X-Auth-Token'] = token   // fallback
+      config.headers['X-Auth-Token'] = token
     }
     return config
   },

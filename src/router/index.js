@@ -2,10 +2,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const routes = [
-  {
-    path: '/',
-    redirect: '/login'
-  },
+  { path: '/', redirect: '/login' },
   {
     path: '/login',
     name: 'login',
@@ -17,7 +14,13 @@ const routes = [
     name: 'dashboard',
     component: () => import('../views/dashboard/DashboardView.vue'),
     meta: { requiresAuth: true }
-  }
+  },
+  {
+    path: '/dashboard/users',
+    name: 'users',
+    component: () => import('../views/users/UsersView.vue'),
+    meta: { requiresAuth: true }
+  },
 ]
 
 const router = createRouter({
@@ -28,15 +31,9 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('beremiac_token')
   const isAuth = !!token
-
-  if (to.meta.requiresAuth && !isAuth) {
-    next('/login')
-  } else if (to.meta.guestOnly && isAuth) {
-    next('/dashboard')
-  } else {
-    next()
-  }
+  if (to.meta.requiresAuth && !isAuth) next('/login')
+  else if (to.meta.guestOnly && isAuth) next('/dashboard')
+  else next()
 })
 
 export default router
-
