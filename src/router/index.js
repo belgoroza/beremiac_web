@@ -39,6 +39,12 @@ const routes = [
     component: () => import('../views/especialidades/EspecialidadesView.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/dashboard/gestion',
+    name: 'gestion',
+    component: () => import('../views/gestion/GestionView.vue'),
+    meta: { requiresAuth: true }
+  },
 
 ]
 

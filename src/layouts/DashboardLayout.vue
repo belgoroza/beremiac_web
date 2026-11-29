@@ -64,12 +64,13 @@ const authStore = useAuthStore()
 
 const menu = [
   { name: 'Inicio', path: '/dashboard', icon: HomeIcon },
+  { name: 'Gestión', path: '/dashboard/gestion', icon: ClipboardDocumentListIcon },
   { name: 'Usuarios', path: '/dashboard/users', icon: UsersIcon },
   { name: 'Roles', path: '/dashboard/roles', icon: LockClosedIcon },
   { name: 'Prestadores', path: '/dashboard/prestadores', icon: BuildingOfficeIcon },
   { name: 'Especialidades', path: '/dashboard/especialidades', icon: BeakerIcon },
-  { name: 'Gestión', path: '/dashboard/gestion', icon: ClipboardDocumentListIcon },
   { name: 'Reportes', path: '/dashboard/reportes', icon: DocumentChartBarIcon },
 ]
+
 </script>
 
