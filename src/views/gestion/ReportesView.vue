@@ -7,9 +7,35 @@
         <p class="text-sm text-ink-500 mt-1">Genera reportes de gestiones en PDF y Excel</p>
       </div>
 
+      <!-- Banner de scope -->
+      <div v-if="scope === 'own'" class="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-start gap-3">
+        <InformationCircleIcon class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <div>
+          <p class="text-sm font-medium text-amber-800">Vista limitada a tu producción</p>
+          <p class="text-xs text-amber-700 mt-1">Tu rol no es administrativo, solo puedes ver y exportar tus propios registros.</p>
+        </div>
+      </div>
+
       <!-- Filtros -->
       <div class="card p-6 space-y-4">
         <h3 class="text-sm font-semibold text-ink-900">Filtros del reporte</h3>
+
+        <!-- Filtro por usuario (solo admin/superadmin) -->
+        <div v-if="puedeFiltrarUsuarios">
+          <label class="block text-sm font-medium text-ink-700 mb-1">Usuario creador</label>
+          <div class="relative">
+            <UserIcon class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-ink-400 pointer-events-none z-10" />
+            <select
+              v-model="filters.creador_por"
+              @change="applyFilters"
+              class="input-field pl-10"
+            >
+              <option value="">Todos los usuarios</option>
+              <option v-for="u in usuarios" :key="u" :value="u">{{ u }}</option>
+            </select>
+          </div>
+          <p class="text-xs text-ink-500 mt-1">Filtra las gestiones creadas por un usuario específico</p>
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -72,7 +98,7 @@
       </div>
 
       <!-- KPIs del reporte -->
-      <div v-if="preview.length > 0" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div v-if="preview.length > 0" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div class="card p-4">
           <span class="text-xs font-medium text-ink-500 uppercase">Total registros</span>
           <p class="text-2xl font-bold text-ink-900 mt-1">{{ preview.length }}</p>
@@ -84,6 +110,10 @@
         <div class="card p-4">
           <span class="text-xs font-medium text-ink-500 uppercase">Pendientes</span>
           <p class="text-2xl font-bold text-amber-700 mt-1">{{ countByEstado('PENDIENTE') }}</p>
+        </div>
+        <div class="card p-4">
+          <span class="text-xs font-medium text-ink-500 uppercase">Rechazadas</span>
+          <p class="text-2xl font-bold text-red-700 mt-1">{{ countByEstado('RECHAZADO') }}</p>
         </div>
       </div>
 
@@ -111,7 +141,7 @@
                 <th class="px-3 py-2 text-left text-xs font-semibold text-ink-600">Fecha</th>
                 <th class="px-3 py-2 text-left text-xs font-semibold text-ink-600">Paciente</th>
                 <th class="px-3 py-2 text-left text-xs font-semibold text-ink-600">Diagnóstico</th>
-                <th class="px-3 py-2 text-left text-xs font-semibold text-ink-600">Prestador</th>
+                <th class="px-3 py-2 text-left text-xs font-semibold text-ink-600">Destino</th>
                 <th class="px-3 py-2 text-left text-xs font-semibold text-ink-600">Estado</th>
               </tr>
             </thead>
@@ -119,7 +149,10 @@
               <tr v-for="r in preview.slice(0, 10)" :key="r.id">
                 <td class="px-3 py-2 text-sm font-mono">#{{ r.id }}</td>
                 <td class="px-3 py-2 text-sm">{{ r.fecha_solicitud }}</td>
-                <td class="px-3 py-2 text-sm">{{ r.apellidos_pcte }} {{ r.nombres_pcte }}</td>
+                <td class="px-3 py-2 text-sm">
+                  <div class="font-medium text-ink-900">{{ r.apellidos_pcte }} {{ r.nombres_pcte }}</div>
+                  <div class="text-xs text-ink-500">{{ r.documento_pcte }} · {{ r.edad1_pcte }} {{ r.edad2_pcte }}</div>
+                </td>
                 <td class="px-3 py-2 text-sm truncate max-w-xs">{{ r.diagnostico }}</td>
                 <td class="px-3 py-2 text-sm truncate max-w-xs">{{ r.prestador_destino || '—' }}</td>
                 <td class="px-3 py-2 text-sm">{{ r.estado }}</td>
@@ -138,84 +171,108 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
-import api from '../../services/api'
-import DashboardLayout from '../../layouts/DashboardLayout.vue'
-import {
-  EyeIcon, DocumentTextIcon, TableCellsIcon, DocumentChartBarIcon,
-} from '@heroicons/vue/24/outline'
+  import { ref, reactive, computed, onMounted } from 'vue'
+  import api from '../../services/api'
+  import DashboardLayout from '../../layouts/DashboardLayout.vue'
+  import { useAuthStore } from '../../stores/auth'
+  import {
+    EyeIcon, DocumentTextIcon, TableCellsIcon, DocumentChartBarIcon,
+    InformationCircleIcon, UserIcon,
+  } from '@heroicons/vue/24/outline'
 
-const preview = ref([])
-const previewing = ref(false)
-const exportingPdf = ref(false)
-const exportingExcel = ref(false)
+  const authStore = useAuthStore()
 
-const filters = reactive({
-  fecha_desde: '',
-  fecha_hasta: '',
-  estado: '',
-  mes: '',
-  anio: '',
-  limit: 500,
-})
+  const preview = ref([])
+  const usuarios = ref([])
+  const scope = ref('all')
+  const previewing = ref(false)
+  const exportingPdf = ref(false)
+  const exportingExcel = ref(false)
 
-const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
-const aniosDisponibles = computed(() => {
-  const c = new Date().getFullYear()
-  return [c, c - 1, c - 2, c - 3]
-})
+  const puedeFiltrarUsuarios = computed(() => ['superadmin', 'admin'].includes(authStore.user?.rol))
 
-const buildParams = () => {
-  const p = {}
-  if (filters.fecha_desde) p.fecha_desde = filters.fecha_desde
-  if (filters.fecha_hasta) p.fecha_hasta = filters.fecha_hasta
-  if (filters.estado) p.estado = filters.estado
-  if (filters.mes) p.mes = filters.mes
-  if (filters.anio) p.anio = filters.anio
-  p.limit = filters.limit
-  return p
-}
+  const filters = reactive({
+    fecha_desde: '',
+    fecha_hasta: '',
+    estado: '',
+    mes: '',
+    anio: '',
+    creador_por: '',
+    limit: 500,
+  })
 
-const resetFilters = () => {
-  Object.assign(filters, { fecha_desde: '', fecha_hasta: '', estado: '', mes: '', anio: '', limit: 500 })
-  preview.value = []
-}
+  const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
+  const aniosDisponibles = computed(() => {
+    const c = new Date().getFullYear()
+    return [c, c - 1, c - 2, c - 3]
+  })
 
-const previewReport = async () => {
-  previewing.value = true
-  try {
-    const { data } = await api.get('/reportes/data', { params: buildParams() })
-    preview.value = data.data
-  } catch (e) {
-    alert(e.response?.data?.message || 'Error al generar vista previa')
-  } finally {
-    previewing.value = false
+  const buildParams = () => {
+    const p = {}
+    if (filters.fecha_desde) p.fecha_desde = filters.fecha_desde
+    if (filters.fecha_hasta) p.fecha_hasta = filters.fecha_hasta
+    if (filters.estado) p.estado = filters.estado
+    if (filters.mes) p.mes = filters.mes
+    if (filters.anio) p.anio = filters.anio
+    if (filters.creador_por) p.creador_por = filters.creador_por
+    p.limit = filters.limit
+    return p
   }
-}
 
-const downloadFile = async (endpoint, filename, stateRef) => {
-  stateRef.value = true
-  try {
-    const params = buildParams()
-    const response = await api.get(endpoint, { params, responseType: 'blob' })
-    const url = window.URL.createObjectURL(new Blob([response.data]))
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', filename)
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.URL.revokeObjectURL(url)
-  } catch (e) {
-    alert('Error al exportar. Revisa la consola para más detalles.')
-    console.error(e)
-  } finally {
-    stateRef.value = false
+  const applyFilters = () => { if (preview.value.length > 0) previewReport() }
+
+  const resetFilters = () => {
+    Object.assign(filters, { fecha_desde: '', fecha_hasta: '', estado: '', mes: '', anio: '', creador_por: '', limit: 500 })
+    preview.value = []
   }
-}
 
-const exportPdf = () => downloadFile('/reportes/pdf', `reporte_${Date.now()}.pdf`, exportingPdf)
-const exportExcel = () => downloadFile('/reportes/excel', `reporte_${Date.now()}.xlsx`, exportingExcel)
+  const previewReport = async () => {
+    previewing.value = true
+    try {
+      const { data } = await api.get('/reportes/data', { params: buildParams() })
+      preview.value = data.data.data
+      scope.value = data.data.scope
+    } catch (e) {
+      alert(e.response?.data?.message || 'Error al generar vista previa')
+    } finally {
+      previewing.value = false
+    }
+  }
 
-const countByEstado = (estado) => preview.value.filter(r => r.estado === estado).length
+  const downloadFile = async (endpoint, filename, stateRef) => {
+    stateRef.value = true
+    try {
+      const params = buildParams()
+      const response = await api.get(endpoint, { params, responseType: 'blob' })
+      const url = window.URL.createObjectURL(new Blob([response.data]))
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', filename)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (e) {
+      alert('Error al exportar. Revisa la consola para más detalles.')
+      console.error(e)
+    } finally {
+      stateRef.value = false
+    }
+  }
+
+  const exportPdf = () => downloadFile('/reportes/pdf', `reporte_${Date.now()}.pdf`, exportingPdf)
+  const exportExcel = () => downloadFile('/reportes/excel', `reporte_${Date.now()}.xlsx`, exportingExcel)
+
+  const countByEstado = (estado) => preview.value.filter(r => r.estado === estado).length
+
+  const loadUsuarios = async () => {
+    if (!puedeFiltrarUsuarios.value) return
+    try {
+      const { data } = await api.get('/reportes/usuarios', { metadata: { silent: true } })
+      usuarios.value = data.data
+    } catch (e) { console.error(e) }
+  }
+
+  onMounted(loadUsuarios)
 </script>
+

@@ -57,6 +57,18 @@ const routes = [
     component: () => import('../views/gestion/ReportesView.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: () => import('../views/auth/ForgotPasswordView.vue'),
+    meta: { public: true }
+  },
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: () => import('../views/auth/ResetPasswordView.vue'),
+    meta: { public: true }
+  },
 
 
 ]
@@ -69,9 +81,15 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('beremiac_token')
   const isAuth = !!token
-  if (to.meta.requiresAuth && !isAuth) next('/login')
-  else if (to.meta.guestOnly && isAuth) next('/dashboard')
-  else next()
+
+  // Rutas públicas absolutas (auth recovery NUNCA redirige)
+  const recoveryRoutes = ['reset-password', 'forgot-password']
+  if (recoveryRoutes.includes(to.name)) return next()
+
+  if (to.meta.public) return next()
+  if (to.meta.requiresAuth && !isAuth) return next('/login')
+  if (to.meta.guestOnly && isAuth) return next('/dashboard')
+  next()
 })
 
 export default router

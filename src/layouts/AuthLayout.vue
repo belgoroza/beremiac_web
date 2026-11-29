@@ -23,8 +23,8 @@
             <HeartIcon class="w-7 h-7 text-white" />
           </div>
           <div>
-            <h1 class="text-2xl font-bold text-white tracking-tight">BEREMIAC</h1>
-            <p class="text-brand-100 text-xs tracking-wider">GESTIÓN DE PACIENTES</p>
+            <h1 class="text-2xl font-bold text-white tracking-tight">GESTIÓN DE RED</h1>
+            <p class="text-brand-100 text-xs tracking-wider">hospital General Dr. Gustavo dominguez Zambrano</p>
           </div>
         </div>
 
@@ -62,7 +62,7 @@
 
         <!-- Footer -->
         <p class="text-brand-200 text-xs">
-          © {{ new Date().getFullYear() }} Beremiac · Todos los derechos reservados
+          © {{ new Date().getFullYear() }} Gestión de Red - HGDZ · Todos los derechos reservados
         </p>
       </div>
     </div>
@@ -71,16 +71,16 @@
     <div class="flex-1 flex items-center justify-center p-6 lg:p-12 bg-white">
       <div class="w-full max-w-md">
         <!-- Logo mobile (solo en móvil) -->
-        <div class="lg:hidden flex items-center gap-3 mb-8">
+        <div class="lg:hidden flex items-center gap-3 mb-4 mx-auto justify-center">
           <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-brand-600">
             <HeartIcon class="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 class="text-xl font-bold text-ink-900">BEREMIAC</h1>
-            <p class="text-ink-500 text-xs tracking-wider">GESTIÓN DE PACIENTES</p>
+            <h1 class="text-xl font-bold text-ink-900">GESTIÓN DE RED</h1>
+            <p class="text-ink-500 text-xs tracking-wider">Hospital General Dr. Gustavo Dominguez Zambrano - Sto Dgo</p>
           </div>
         </div>
-
+        <hr class="lg:hidden mb-6 border-ink-200" />
         <slot />
       </div>
     </div>
