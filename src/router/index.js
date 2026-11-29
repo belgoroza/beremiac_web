@@ -45,6 +45,19 @@ const routes = [
     component: () => import('../views/gestion/GestionView.vue'),
     meta: { requiresAuth: true }
   },
+  {
+    path: '/dashboard/bitacora',
+    name: 'bitacora',
+    component: () => import('../views/gestion/BitacoraView.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/dashboard/reportes',
+    name: 'reportes',
+    component: () => import('../views/gestion/ReportesView.vue'),
+    meta: { requiresAuth: true }
+  },
+
 
 ]
 

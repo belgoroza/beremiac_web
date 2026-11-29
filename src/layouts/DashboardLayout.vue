@@ -70,6 +70,7 @@ const menu = [
   { name: 'Prestadores', path: '/dashboard/prestadores', icon: BuildingOfficeIcon },
   { name: 'Especialidades', path: '/dashboard/especialidades', icon: BeakerIcon },
   { name: 'Reportes', path: '/dashboard/reportes', icon: DocumentChartBarIcon },
+  { name: 'Bitácora', path: '/dashboard/bitacora', icon: ClipboardDocumentListIcon },
 ]
 
 </script>
