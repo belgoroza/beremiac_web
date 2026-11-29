@@ -1,96 +1,180 @@
 <!-- beremiac_front/src/views/auth/LoginView.vue -->
+
 <template>
   <AuthLayout>
     <div>
-      <!-- Header -->
-      <div class="mb-8">
-        <h2 class="text-3xl font-bold text-ink-900 mb-2">Bienvenido de nuevo</h2>
-        <p class="text-ink-500 text-sm">Ingresa tus credenciales para acceder al sistema</p>
+      <!-- Encabezado -->
+      <div class="mb-9">
+        <div
+          class="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"
+        >
+          <LockClosedIcon class="h-6 w-6" />
+        </div>
+
+        <h2 class="text-3xl font-bold tracking-tight text-ink-900">
+          Bienvenido de nuevo
+        </h2>
+
+        <p class="mt-2 text-sm leading-6 text-ink-500">
+          Ingresa tus credenciales para acceder a la plataforma.
+        </p>
       </div>
 
-      <!-- Alert de error -->
-      <div v-if="authStore.errorMsg" class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3">
-        <ExclamationCircleIcon class="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-        <p class="text-sm text-red-700">{{ authStore.errorMsg }}</p>
+      <!-- Mensaje de error -->
+      <div
+        v-if="authStore.errorMsg"
+        role="alert"
+        aria-live="polite"
+        class="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+      >
+        <ExclamationCircleIcon
+          class="mt-0.5 h-5 w-5 shrink-0 text-red-600"
+        />
+
+        <div>
+          <p class="text-sm font-semibold text-red-800">
+            No se pudo iniciar sesión
+          </p>
+          <p class="mt-1 text-sm leading-5 text-red-700">
+            {{ authStore.errorMsg }}
+          </p>
+        </div>
       </div>
 
       <!-- Formulario -->
-      <form @submit.prevent="handleLogin" class="space-y-5">
-        <!-- Email -->
+      <form
+        class="space-y-6"
+        @submit.prevent="handleLogin"
+      >
+        <!-- Correo -->
         <div>
-          <label for="email" class="block text-sm font-medium text-ink-700 mb-2">
+          <label
+            for="email"
+            class="mb-2 block text-sm font-semibold text-ink-700"
+          >
             Correo electrónico
           </label>
+
           <div class="relative">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <EnvelopeIcon class="w-5 h-5 text-ink-400" />
-            </div>
+            <EnvelopeIcon
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-400"
+              aria-hidden="true"
+            />
+
             <input
               id="email"
-              v-model="form.email"
+              v-model.trim="form.email"
               type="email"
+              name="email"
               required
-              autocomplete="email"
-              placeholder="tu@correo.com"
-              class="input-field pl-10"
+              autocomplete="username"
+              inputmode="email"
+              placeholder="nombre@institucion.gob.ec"
+              class="input-field h-12 rounded-xl pl-11 pr-4"
               :disabled="authStore.loading"
+              :aria-invalid="!!authStore.errorMsg"
             />
           </div>
         </div>
 
-        <!-- Password -->
+        <!-- Contraseña -->
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <label for="password" class="block text-sm font-medium text-ink-700">
+          <div class="mb-2 flex items-center justify-between gap-3">
+            <label
+              for="password"
+              class="block text-sm font-semibold text-ink-700"
+            >
               Contraseña
             </label>
-            <a href="#" class="text-sm font-medium text-brand-600 hover:text-brand-700">
-              ¿Olvidaste tu contraseña?
-            </a>
           </div>
+
           <div class="relative">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <LockClosedIcon class="w-5 h-5 text-ink-400" />
-            </div>
+            <LockClosedIcon
+              class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-400"
+              aria-hidden="true"
+            />
+
             <input
               id="password"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
+              name="password"
               required
               autocomplete="current-password"
-              placeholder="••••••••"
-              class="input-field pl-10 pr-10"
+              placeholder="Ingresa tu contraseña"
+              class="input-field h-12 rounded-xl pl-11 pr-12"
               :disabled="authStore.loading"
+              :aria-invalid="!!authStore.errorMsg"
             />
+
             <button
               type="button"
+              class="absolute inset-y-0 right-0 flex items-center px-3.5 text-ink-400 transition hover:text-brand-700 focus:outline-none focus-visible:text-brand-700"
+              :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              :aria-pressed="showPassword"
+              :disabled="authStore.loading"
               @click="showPassword = !showPassword"
-              class="absolute inset-y-0 right-0 pr-3 flex items-center text-ink-400 hover:text-ink-600"
             >
-              <EyeIcon v-if="!showPassword" class="w-5 h-5" />
-              <EyeSlashIcon v-else class="w-5 h-5" />
+              <EyeSlashIcon
+                v-if="showPassword"
+                class="h-5 w-5"
+              />
+              <EyeIcon
+                v-else
+                class="h-5 w-5"
+              />
             </button>
           </div>
         </div>
 
-        <!-- Submit -->
+        <!-- Botón de acceso -->
         <button
           type="submit"
-          :disabled="authStore.loading"
-          class="btn-primary w-full"
+          class="btn-primary h-12 w-full rounded-xl text-sm shadow-md shadow-brand-600/15 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand-600/20"
+          :disabled="authStore.loading || !form.email || !form.password"
         >
-          <ArrowRightOnRectangleIcon v-if="!authStore.loading" class="w-5 h-5" />
-          <ArrowPathIcon v-else class="w-5 h-5 animate-spin" />
-          <span>{{ authStore.loading ? 'Iniciando sesión...' : 'Iniciar sesión' }}</span>
+          <ArrowPathIcon
+            v-if="authStore.loading"
+            class="h-5 w-5 animate-spin"
+          />
+
+          <ArrowRightOnRectangleIcon
+            v-else
+            class="h-5 w-5"
+          />
+
+          <span>
+            {{ authStore.loading ? 'Verificando acceso...' : 'Iniciar sesión' }}
+          </span>
         </button>
       </form>
 
-      <!-- Info de demo (solo dev) -->
-      <div class="mt-8 p-4 rounded-lg bg-ink-50 border border-ink-200">
-        <p class="text-xs font-medium text-ink-600 mb-1">🔑 Credenciales demo:</p>
-        <p class="text-xs text-ink-500 font-mono">reencuache.gte@gmail.com</p>
-        <p class="text-xs text-ink-500 font-mono">AGadmin.123</p>
+      <!-- Información de seguridad -->
+      <div class="mt-8 rounded-xl border border-brand-100 bg-brand-50/70 p-4">
+        <div class="flex items-start gap-3">
+          <ShieldCheckIcon
+            class="mt-0.5 h-5 w-5 shrink-0 text-brand-700"
+          />
+
+          <div>
+            <p class="text-sm font-semibold text-brand-900">
+              Acceso protegido
+            </p>
+            <p class="mt-1 text-xs leading-5 text-brand-800">
+              Tus credenciales son de uso personal. No las compartas con otras
+              personas.
+            </p>
+          </div>
+        </div>
       </div>
+
+      <!-- Ayuda -->
+      <p class="mt-8 text-center text-sm text-ink-500">
+        ¿Problemas para ingresar?
+        <span class="font-medium text-ink-700">
+          Contacta al administrador del sistema.
+        </span>
+      </p>
     </div>
   </AuthLayout>
 </template>
@@ -100,6 +184,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import AuthLayout from '../../layouts/AuthLayout.vue'
+
 import {
   EnvelopeIcon,
   LockClosedIcon,
@@ -108,6 +193,7 @@ import {
   ArrowRightOnRectangleIcon,
   ArrowPathIcon,
   ExclamationCircleIcon,
+  ShieldCheckIcon,
 } from '@heroicons/vue/24/outline'
 
 const router = useRouter()
@@ -115,12 +201,17 @@ const authStore = useAuthStore()
 
 const form = reactive({
   email: '',
-  password: ''
+  password: '',
 })
+
 const showPassword = ref(false)
 
 const handleLogin = async () => {
-  const success = await authStore.login(form.email, form.password)
+  const success = await authStore.login(
+    form.email,
+    form.password
+  )
+
   if (success) {
     router.push('/dashboard')
   }
