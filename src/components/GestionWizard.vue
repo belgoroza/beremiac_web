@@ -10,8 +10,6 @@
         <div class="flex min-h-full items-center justify-center p-4">
           <TransitionChild as="template" enter="ease-out duration-300" enter-from="opacity-0 scale-95" enter-to="opacity-100 scale-100" leave="ease-in duration-200" leave-from="opacity-100 scale-100" leave-to="opacity-0 scale-95">
             <DialogPanel class="relative w-full max-w-4xl transform overflow-hidden rounded-2xl bg-white shadow-xl flex flex-col max-h-[95vh]">
-              
-              <!-- Overlay de carga -->
               <div v-if="loading" class="absolute inset-0 bg-white/80 flex items-center justify-center z-50 rounded-2xl">
                 <ArrowPathIcon class="w-8 h-8 animate-spin text-brand-600" />
               </div>
@@ -52,20 +50,13 @@
 
               <!-- Body -->
               <div class="flex-1 overflow-y-auto p-6">
+
                 <!-- PASO 1: PACIENTE -->
                 <div v-show="currentStep === 1" class="space-y-4">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label class="block text-sm font-medium text-ink-700 mb-1">Documento / Cédula *</label>
-                      <input 
-                        v-model="form.documento_pcte" 
-                        v-uppercase 
-                        @input="e => form.documento_pcte = e.target.value.toUpperCase()"
-                        type="text" 
-                        maxlength="15" 
-                        class="input-field font-mono" 
-                        placeholder="0851829531" 
-                      />
+                      <input v-model="form.documento_pcte" type="text" maxlength="15" class="input-field font-mono uppercase" placeholder="0851829531" />
                       <p v-if="errors.documento_pcte" class="mt-1 text-xs text-red-600">{{ errors.documento_pcte }}</p>
                     </div>
                     <div>
@@ -76,32 +67,17 @@
                         </span>
                         <MagnifyingGlassIcon class="w-4 h-4 text-ink-400" />
                       </button>
-                      <p v-if="errors.nacionalidad_pct" class="mt-1 text-xs text-red-600">{{ errors.nacionalidad_pct }}</p>
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label class="block text-sm font-medium text-ink-700 mb-1">Apellidos *</label>
-                      <input 
-                        v-model="form.apellidos_pcte" 
-                        v-uppercase 
-                        @input="e => form.apellidos_pcte = e.target.value.toUpperCase()"
-                        type="text" 
-                        class="input-field" 
-                        placeholder="QUINTANA NARVAEZ" 
-                      />
+                      <input v-model="form.apellidos_pcte" type="text" class="input-field uppercase" placeholder="QUINTANA NARVAEZ" />
                       <p v-if="errors.apellidos_pcte" class="mt-1 text-xs text-red-600">{{ errors.apellidos_pcte }}</p>
                     </div>
                     <div>
                       <label class="block text-sm font-medium text-ink-700 mb-1">Nombres *</label>
-                      <input 
-                        v-model="form.nombres_pcte" 
-                        v-uppercase 
-                        @input="e => form.nombres_pcte = e.target.value.toUpperCase()"
-                        type="text" 
-                        class="input-field" 
-                        placeholder="DANIELA SAMANTHA" 
-                      />
+                      <input v-model="form.nombres_pcte" type="text" class="input-field uppercase" placeholder="DANIELA SAMANTHA" />
                       <p v-if="errors.nombres_pcte" class="mt-1 text-xs text-red-600">{{ errors.nombres_pcte }}</p>
                     </div>
                   </div>
@@ -150,18 +126,11 @@
                   </div>
                   <div>
                     <label class="block text-sm font-medium text-ink-700 mb-1">Estudio solicitado</label>
-                    <textarea 
-                      v-model="form.estudio_solicitado" 
-                      v-uppercase
-                      @input="e => form.estudio_solicitado = e.target.value.toUpperCase()"
-                      rows="3" 
-                      class="input-field" 
-                      placeholder="Detalles del estudio..."
-                    ></textarea>
+                    <textarea v-model="form.estudio_solicitado" rows="3" class="input-field uppercase" placeholder="Detalles del estudio..."></textarea>
                   </div>
                 </div>
 
-                <!-- PASO 3: REQUERIMIENTO -->
+                <!-- PASO 3: REQUERIMIENTO (réplica del legacy, datos desde BD) -->
                 <div v-show="currentStep === 3" class="space-y-4">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -178,84 +147,92 @@
                       <label class="block text-sm font-medium text-ink-700 mb-1">Servicio de origen *</label>
                       <select v-model="form.servicio_origen" class="input-field">
                         <option value="">Seleccionar</option>
-                        <option value="CONSULTA EXTERNA">Consulta Externa</option>
-                        <option value="EMERGENCIA">Emergencia</option>
-                        <option value="HOSPITALIZACION">Hospitalización</option>
+                        <option value="CONSULTA EXTERNA">CONSULTA EXTERNA</option>
+                        <option value="EMERGENCIA">EMERGENCIA</option>
+                        <option value="HOSPITALIZACION">HOSPITALIZACION</option>
                       </select>
                       <p v-if="errors.servicio_origen" class="mt-1 text-xs text-red-600">{{ errors.servicio_origen }}</p>
                     </div>
                   </div>
-                  
+
                   <div class="border-t border-ink-200 pt-4">
                     <h3 class="text-sm font-semibold text-ink-900 mb-3">Requerimiento</h3>
+
+                    <!-- 1er combo: Tipo de servicio -->
                     <div>
                       <label class="block text-sm font-medium text-ink-700 mb-1">Tipo de servicio *</label>
-                      <select v-model="form.tipo_servicio" @change="onTipoServicioChange" class="input-field">
-                        <option value="">Seleccionar</option>
+                      <select
+                        v-model="form.tipo_servicio"
+                        @change="onTipoServicioChange"
+                        :disabled="catalogoCargando || !catalogoCargado || tiposServicio.length === 0"
+                        class="input-field disabled:cursor-not-allowed disabled:bg-ink-50"
+                      >
+                        <option value="">{{ catalogoCargando ? 'Cargando catálogo...' : 'Seleccionar' }}</option>
                         <option v-for="t in tiposServicio" :key="t" :value="t">{{ t }}</option>
                       </select>
                       <p v-if="errors.tipo_servicio" class="mt-1 text-xs text-red-600">{{ errors.tipo_servicio }}</p>
+                      <div v-if="catalogoError" class="mt-1 flex flex-wrap items-center gap-2">
+                        <p class="text-xs text-red-600">{{ catalogoError }}</p>
+                        <button type="button" @click="cargarCatalogo(true)" :disabled="catalogoCargando" class="text-xs font-semibold text-brand-700 underline disabled:opacity-50">
+                          Reintentar
+                        </button>
+                      </div>
+                      <p v-else-if="catalogoCargado && !tiposServicio.length" class="mt-1 text-xs text-amber-700">
+                        No existen tipos de servicio configurados en el catálogo.
+                      </p>
                     </div>
 
+                    <!-- Los siguientes campos aparecen progresivamente según el catálogo -->
                     <div v-if="form.tipo_servicio" class="mt-3 space-y-3">
-                      <!-- Si el catálogo tiene opciones, mostramos un SELECT requerido -->
-                      <div v-if="opcionesEspecificacion.length > 0">
+                      <p v-if="!especificacionesDisponibles.length" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                        El tipo de servicio seleccionado no tiene especificaciones configuradas. No es posible continuar hasta completar el catálogo.
+                      </p>
+
+                      <!-- 2do combo: Especificación (select si hay varias, readonly si es única) -->
+                      <div v-if="especificacionesDisponibles.length > 1">
                         <label class="block text-sm font-medium text-ink-700 mb-1">Especificación del servicio *</label>
                         <select v-model="form.especificacion_servicio" @change="onEspecificacionChange" class="input-field">
                           <option value="">Seleccionar</option>
-                          <option v-for="e in opcionesEspecificacion" :key="e" :value="e">{{ e }}</option>
+                          <option v-for="e in especificacionesDisponibles" :key="e" :value="e">{{ e }}</option>
                         </select>
                         <p v-if="errors.especificacion_servicio" class="mt-1 text-xs text-red-600">{{ errors.especificacion_servicio }}</p>
                       </div>
-                      
-                      <!-- Si el catálogo NO tiene opciones (ej. TRANSPLANTE), mostramos un INPUT libre -->
-                      <div v-else>
+                      <div v-else-if="form.especificacion_servicio">
                         <label class="block text-sm font-medium text-ink-700 mb-1">Especificación del servicio</label>
-                        <input 
-                          v-model="form.especificacion_servicio" 
-                          v-uppercase
-                          @input="e => form.especificacion_servicio = e.target.value.toUpperCase()"
-                          type="text" 
-                          class="input-field" 
-                          placeholder="Ej: TRANSPLANTE RENAL" 
-                        />
+                        <input :value="form.especificacion_servicio" type="text" readonly class="input-field bg-ink-50 uppercase" />
                       </div>
 
-                      <!-- Campos autocompletados o manuales -->
-                      <div v-if="especialidadDestinoFija">
+                      <!-- Especialidad destino: readonly si la BD la define, drawer si es NULL -->
+                      <div v-if="form.especificacion_servicio">
                         <label class="block text-sm font-medium text-ink-700 mb-1">Especialidad destino</label>
-                        <input :value="especialidadDestinoFija" type="text" readonly class="input-field bg-ink-50 uppercase" />
-                      </div>
-                      <div v-else-if="form.especificacion_servicio || form.tipo_servicio">
-                        <label class="block text-sm font-medium text-ink-700 mb-1">Especialidad destino</label>
-                        <button @click="drawer.especialidadDestino = true" type="button" class="input-field text-left flex items-center justify-between w-full">
+                        <input v-if="itemCatalogo && itemCatalogo.especialidad_destino"
+                               :value="itemCatalogo.especialidad_destino"
+                               type="text" readonly class="input-field bg-ink-50 uppercase" />
+                        <button v-else @click="drawer.especialidadDestino = true" type="button"
+                                class="input-field text-left flex items-center justify-between w-full">
                           <span :class="form.especialidad_destino ? 'text-ink-900' : 'text-ink-400'" class="uppercase">
-                            {{ form.especialidad_destino || 'Seleccionar especialidad externa...' }}
+                            {{ form.especialidad_destino || 'Seleccionar especialidad...' }}
                           </span>
                           <MagnifyingGlassIcon class="w-4 h-4 text-ink-400" />
                         </button>
                       </div>
 
-                      <div v-if="form.motivo_referencia">
+                      <!-- Motivo de referencia -->
+                      <div v-if="form.especificacion_servicio">
                         <label class="block text-sm font-medium text-ink-700 mb-1">Motivo de referencia</label>
-                        <input 
-                          v-model="form.motivo_referencia" 
-                          v-uppercase
-                          @input="e => form.motivo_referencia = e.target.value.toUpperCase()"
-                          type="text" 
-                          class="input-field" 
-                        />
+                        <input v-if="itemCatalogo && itemCatalogo.motivo_referencia"
+                               :value="itemCatalogo.motivo_referencia"
+                               type="text" readonly class="input-field bg-ink-50 uppercase" />
+                        <input v-else v-model="form.motivo_referencia" type="text" class="input-field uppercase" placeholder="Escribir motivo..." />
                       </div>
 
-                      <div v-if="form.observaciones_generales">
+                      <!-- Observaciones generales -->
+                      <div v-if="form.especificacion_servicio">
                         <label class="block text-sm font-medium text-ink-700 mb-1">Observaciones generales</label>
-                        <input 
-                          v-model="form.observaciones_generales" 
-                          v-uppercase
-                          @input="e => form.observaciones_generales = e.target.value.toUpperCase()"
-                          type="text" 
-                          class="input-field" 
-                        />
+                        <input v-if="itemCatalogo && itemCatalogo.observaciones_generales"
+                               :value="itemCatalogo.observaciones_generales"
+                               type="text" readonly class="input-field bg-ink-50 uppercase" />
+                        <input v-else v-model="form.observaciones_generales" type="text" class="input-field uppercase" placeholder="Escribir observaciones..." />
                       </div>
                     </div>
                   </div>
@@ -322,14 +299,7 @@
                   </div>
                   <div>
                     <label class="block text-sm font-medium text-ink-700 mb-1">Observaciones / comentarios</label>
-                    <textarea 
-                      v-model="form.observaciones" 
-                      v-uppercase
-                      @input="e => form.observaciones = e.target.value.toUpperCase()"
-                      rows="3" 
-                      class="input-field" 
-                      placeholder="Notas adicionales..."
-                    ></textarea>
+                    <textarea v-model="form.observaciones" rows="3" class="input-field uppercase" placeholder="Notas adicionales..."></textarea>
                   </div>
                 </div>
 
@@ -362,14 +332,46 @@
           </TransitionChild>
         </div>
       </div>
+      <!-- DRAWERS: anidados dentro del contexto del Dialog principal -->
+      <SelectorDrawer
+        :show="drawer.cie10"
+        mode="cie10"
+        @close="drawer.cie10 = false"
+        @select="onCie10Select"
+      />
+
+      <SelectorDrawer
+        :show="drawer.prestador"
+        mode="prestador"
+        @close="drawer.prestador = false"
+        @select="onPrestadorSelect"
+      />
+
+      <SelectorDrawer
+        :show="drawer.especialidadOrigen"
+        mode="especialidad"
+        tipo="propia"
+        @close="drawer.especialidadOrigen = false"
+        @select="onEspOrigenSelect"
+      />
+
+      <SelectorDrawer
+        :show="drawer.especialidadDestino"
+        mode="especialidad"
+        tipo="externa"
+        @close="drawer.especialidadDestino = false"
+        @select="onEspDestinoSelect"
+      />
+
+      <SelectorDrawer
+        :show="drawer.nacionalidad"
+        mode="nacionalidad"
+        @close="drawer.nacionalidad = false"
+        @select="onNacionalidadSelect"
+      />
+
     </Dialog>
   </TransitionRoot>
-
-  <SelectorDrawer :show="drawer.cie10" mode="cie10" @close="drawer.cie10 = false" @select="onCie10Select" />
-  <SelectorDrawer :show="drawer.prestador" mode="prestador" @close="drawer.prestador = false" @select="onPrestadorSelect" />
-  <SelectorDrawer :show="drawer.especialidadOrigen" mode="especialidad" tipo="propia" @close="drawer.especialidadOrigen = false" @select="onEspOrigenSelect" />
-  <SelectorDrawer :show="drawer.especialidadDestino" mode="especialidad" tipo="externa" @close="drawer.especialidadDestino = false" @select="onEspDestinoSelect" />
-  <SelectorDrawer :show="drawer.nacionalidad" mode="nacionalidad" @close="drawer.nacionalidad = false" @select="onNacionalidadSelect" />
 </template>
 
 <script setup>
@@ -378,12 +380,6 @@ import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } fro
 import { XMarkIcon, CheckIcon, ChevronRightIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/vue/24/outline'
 import SelectorDrawer from './SelectorDrawer.vue'
 import api from '../services/api'
-
-// 🚀 DIRECTIVA PERSONALIZADA PARA UPPERCASE VISUAL
-const vUppercase = {
-  mounted: (el) => { el.style.textTransform = 'uppercase' },
-  updated: (el) => { el.style.textTransform = 'uppercase' }
-}
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -398,11 +394,113 @@ const loading = ref(false)
 const errorMsg = ref('')
 const errors = ref({})
 
-const tiposServicio = ['LABORATORIO', 'IMAGEN', 'CONSULTA EXTERNA', 'INTERVENCIONISMO', 'DIALISIS', 'HOSPITALIZACION', 'UCI', 'TRANSPORTE SECUNDARIO', 'TRANSPLANTE']
 
-// 🚀 OPCIONES DINÁMICAS DESDE LA BD
-const opcionesEspecificacion = ref([])
+/*
+|--------------------------------------------------------------------------
+| CATÁLOGO DE REQUERIMIENTOS (desde BD, cargado UNA sola vez)
+|--------------------------------------------------------------------------
+*/
+const catalogo = ref([])
+const catalogoCargado = ref(false)
+const catalogoCargando = ref(false)
+const catalogoError = ref('')
 
+const cargarCatalogo = async (forzar = false) => {
+  if (catalogoCargado.value && !forzar) return
+  catalogoCargando.value = true
+  catalogoError.value = ''
+  try {
+    const { data } = await api.get('/gestion/catalogo-requerimientos', { metadata: { silent: true } })
+    const filas = Array.isArray(data.data) ? data.data : []
+    catalogo.value = filas.map(r => ({
+      tipo_servicio: String(r.tipo_servicio || '').trim().toUpperCase(),
+      especificacion_servicio: String(r.especificacion_servicio || '').trim().toUpperCase(),
+      especialidad_destino: r.especialidad_destino ? String(r.especialidad_destino).trim().toUpperCase() : null,
+      motivo_referencia: r.motivo_referencia ? String(r.motivo_referencia).trim().toUpperCase() : null,
+      observaciones_generales: r.observaciones_generales ? String(r.observaciones_generales).trim().toUpperCase() : null,
+    })).filter(r => r.tipo_servicio && r.especificacion_servicio)
+    catalogoCargado.value = true
+  } catch (e) {
+    console.error('No se pudo cargar el catálogo de requerimientos:', e)
+    catalogoError.value = e.response?.data?.message || 'No fue posible cargar el catálogo de requerimientos. Verifica la conexión e inténtalo nuevamente.'
+    catalogoCargado.value = false
+  } finally {
+    catalogoCargando.value = false
+  }
+}
+
+// Los tipos también proceden del catálogo: no mantenemos una lista duplicada en Vue.
+const tiposServicio = computed(() => [...new Set(
+  catalogo.value.map(r => r.tipo_servicio).filter(Boolean)
+)].sort((a, b) => a.localeCompare(b, 'es')))
+
+// Especificaciones disponibles para el tipo de servicio seleccionado
+const especificacionesDisponibles = computed(() => {
+  if (!form.tipo_servicio) return []
+  return [...new Set(
+    catalogo.value
+      .filter(r => r.tipo_servicio === form.tipo_servicio)
+      .map(r => r.especificacion_servicio)
+      .filter(Boolean)
+  )]
+})
+
+// Fila exacta del catálogo para la combinación seleccionada
+const itemCatalogo = computed(() => {
+  if (!form.tipo_servicio || !form.especificacion_servicio) return null
+  return catalogo.value.find(
+    r => r.tipo_servicio === form.tipo_servicio && r.especificacion_servicio === form.especificacion_servicio
+  ) || null
+})
+
+/*
+|--------------------------------------------------------------------------
+| COMBOS DEPENDIENTES (réplica del legacy, alimentado por BD)
+|--------------------------------------------------------------------------
+*/
+const aplicarCatalogo = () => {
+  const item = itemCatalogo.value
+  if (!item) return
+  // Solo autocompletamos lo que la BD define; lo NULL queda para selección manual
+  if (item.especialidad_destino) {
+    form.especialidad_destino = item.especialidad_destino
+    form.especialidad_destino_id = null // se resolverá por nombre si no hay drawer
+  } else {
+    form.especialidad_destino = ''
+    form.especialidad_destino_id = null
+  }
+  form.motivo_referencia = item.motivo_referencia || ''
+  form.observaciones_generales = item.observaciones_generales || ''
+}
+
+const onTipoServicioChange = () => {
+  form.especificacion_servicio = ''
+  form.especialidad_destino = ''
+  form.especialidad_destino_id = null
+  form.motivo_referencia = ''
+  form.observaciones_generales = ''
+
+  const specs = especificacionesDisponibles.value
+  // LABORATORIO / TRANSPORTE / TRANSPLANTE: una sola especificación → autocompletar todo
+  if (specs.length === 1) {
+    form.especificacion_servicio = specs[0]
+    aplicarCatalogo()
+  }
+}
+
+const onEspecificacionChange = () => {
+  form.especialidad_destino = ''
+  form.especialidad_destino_id = null
+  form.motivo_referencia = ''
+  form.observaciones_generales = ''
+  aplicarCatalogo()
+}
+
+/*
+|--------------------------------------------------------------------------
+| FORMULARIO
+|--------------------------------------------------------------------------
+*/
 const form = reactive({
   documento_pcte: '',
   apellidos_pcte: '',
@@ -446,74 +544,9 @@ const drawer = reactive({
 
 const isEdit = computed(() => !!props.gestionId)
 
-const especialidadDestinoFija = computed(() => {
-  if (form.tipo_servicio === 'LABORATORIO') return 'LABORATORIO CLÍNICO'
-  if (form.tipo_servicio === 'DIALISIS') return 'NEFROLOGÍA'
-  if (form.tipo_servicio === 'TRANSPORTE SECUNDARIO') return 'AMBULANCIA'
-  return null
-})
-
 const onWizardClose = () => {
   if (Object.values(drawer).some(v => v === true)) return
   emit('close')
-}
-
-// 🚀 CARGA DINÁMICA DESDE LA BD: Tipo de Servicio
-const onTipoServicioChange = async () => {
-  form.especificacion_servicio = ''
-  form.especialidad_destino = ''
-  form.especialidad_destino_id = null
-  form.motivo_referencia = ''
-  form.observaciones_generales = ''
-  opcionesEspecificacion.value = []
-
-  if (!form.tipo_servicio) return
-
-  try {
-    const { data } = await api.get('/gestion/catalogo-requerimientos', {
-      params: { tipo_servicio: form.tipo_servicio }
-    })
-    
-    // Extraemos opciones únicas y válidas para el select
-    const specs = [...new Set(data.data.map(item => item.especificacion_servicio).filter(Boolean))]
-    opcionesEspecificacion.value = specs
-
-    // Si solo hay 1 opción en la BD, la autoseleccionamos y cargamos el resto
-    if (specs.length === 1) {
-      form.especificacion_servicio = specs[0]
-      await onEspecificacionChange()
-    }
-  } catch (e) {
-    console.error('Error cargando catálogo de requerimientos', e)
-  }
-}
-
-// 🚀 CARGA DINÁMICA DESDE LA BD: Especificación seleccionada
-const onEspecificacionChange = async () => {
-  form.especialidad_destino = ''
-  form.especialidad_destino_id = null
-  form.motivo_referencia = ''
-  form.observaciones_generales = ''
-
-  if (!form.tipo_servicio || !form.especificacion_servicio) return
-
-  try {
-    const { data } = await api.get('/gestion/catalogo-requerimientos', {
-      params: { 
-        tipo_servicio: form.tipo_servicio,
-        especificacion_servicio: form.especificacion_servicio 
-      }
-    })
-    
-    if (data.data.length > 0) {
-      const item = data.data[0]
-      form.especialidad_destino = item.especialidad_destino || ''
-      form.motivo_referencia = item.motivo_referencia || ''
-      form.observaciones_generales = item.observaciones_generales || ''
-    }
-  } catch (e) {
-    console.error('Error cargando catálogo de requerimientos', e)
-  }
 }
 
 const onCie10Select = (item) => {
@@ -530,19 +563,10 @@ const onPrestadorSelect = (p) => {
   form.provincia_destino = (p.provincia || '').toUpperCase()
 }
 
-const onEspOrigenSelect = (e) => { 
-  form.especialidad_origen_id = e.id
-  form.especialidad_origen = (e.nombre || '').toUpperCase() 
-}
-const onEspDestinoSelect = (e) => { 
-  form.especialidad_destino_id = e.id
-  form.especialidad_destino = (e.nombre || '').toUpperCase() 
-}
-const onNacionalidadSelect = (n) => { 
-  form.nacionalidad_pct = (n.gentilicio_nac || '').toUpperCase() 
-}
+const onEspOrigenSelect = (e) => { form.especialidad_origen_id = e.id; form.especialidad_origen = (e.nombre || '').toUpperCase() }
+const onEspDestinoSelect = (e) => { form.especialidad_destino_id = e.id; form.especialidad_destino = (e.nombre || '').toUpperCase() }
+const onNacionalidadSelect = (n) => { form.nacionalidad_pct = (n.gentilicio_nac || '').toUpperCase() }
 
-// 🚀 VALIDACIÓN INTELIGENTE: Solo exige especificación si la BD devolvió opciones
 const validateStep = (step) => {
   errors.value = {}
   if (step === 1) {
@@ -560,10 +584,11 @@ const validateStep = (step) => {
     if (!form.especialidad_origen_id) errors.value.especialidad_origen_id = 'Requerido'
     if (!form.servicio_origen) errors.value.servicio_origen = 'Requerido'
     if (!form.tipo_servicio) errors.value.tipo_servicio = 'Requerido'
-    
-    // CORRECCIÓN CLAVE: Solo es requerido si el catálogo tiene opciones para ese tipo
-    if (opcionesEspecificacion.value.length > 0 && !form.especificacion_servicio) {
-      errors.value.especificacion_servicio = 'Requerido'
+    // No se permite avanzar si el tipo no tiene especificaciones configuradas
+    if (form.tipo_servicio && especificacionesDisponibles.value.length === 0) {
+      errors.value.especificacion_servicio = 'Este tipo de servicio no tiene especificaciones configuradas en el catálogo'
+    } else if (form.tipo_servicio && !form.especificacion_servicio) {
+      errors.value.especificacion_servicio = 'Selecciona una especificación del servicio'
     }
   }
   if (step === 5) {
@@ -580,13 +605,20 @@ const handleSubmit = async () => {
   errorMsg.value = ''
   try {
     const payload = { ...form }
-    
-    // 🚀 GARANTÍA FINAL: Todo string en el payload se envía en UPPERCASE
+
+    // Garantizar uppercase en todo string del payload
     Object.keys(payload).forEach(key => {
-      if (typeof payload[key] === 'string') {
-        payload[key] = payload[key].toUpperCase()
-      }
+      if (typeof payload[key] === 'string') payload[key] = payload[key].toUpperCase()
     })
+
+    // Si la especialidad destino vino del catálogo (texto), resolver su ID por nombre
+    if (payload.especialidad_destino && !payload.especialidad_destino_id) {
+      try {
+        const { data } = await api.get('/buscar/especialidades', { params: { q: payload.especialidad_destino, tipo: 'externa' }, metadata: { silent: true } })
+        const match = (data.data || []).find(e => (e.nombre || '').toUpperCase() === payload.especialidad_destino)
+        if (match) payload.especialidad_destino_id = match.id
+      } catch (e) { /* no bloqueamos el guardado */ }
+    }
 
     if (!payload.prestador_destino_id) {
       delete payload.unidad_destino
@@ -595,10 +627,10 @@ const handleSubmit = async () => {
       delete payload.provincia_destino
     }
     if (!payload.fecha_aprobacion) delete payload.fecha_aprobacion
-    
+
     if (isEdit.value) await api.put(`/gestion/${props.gestionId}`, payload)
     else await api.post('/gestion', payload)
-    
+
     emit('saved')
     emit('close')
   } catch (e) {
@@ -614,23 +646,20 @@ watch([() => props.show, () => props.gestionId], async ([showVal, id]) => {
   currentStep.value = 1
   errorMsg.value = ''
   errors.value = {}
-  
+
+  await cargarCatalogo() // El catálogo debe estar disponible antes de elegir el requerimiento
+
   if (id) {
     loading.value = true
     try {
       const { data } = await api.get(`/gestion/${id}`)
       Object.assign(form, data.data)
-      
-      // 🚀 Fuerza uppercase en todos los campos de texto al cargar para edición
       Object.keys(form).forEach(key => {
-        if (typeof form[key] === 'string') {
-          form[key] = form[key].toUpperCase()
-        }
+        if (typeof form[key] === 'string') form[key] = form[key].toUpperCase()
       })
     } catch (e) { console.error(e) }
     finally { loading.value = false }
   } else {
-    // Reset form
     Object.keys(form).forEach(k => {
       if (k === 'edad2_pcte') form[k] = 'AÑOS'
       else if (k === 'transporte') form[k] = 'NO'

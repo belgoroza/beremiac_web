@@ -53,7 +53,6 @@
                         :placeholder="config.placeholder"
                         class="input-field pl-10"
                         @input="debouncedSearch"
-                        autofocus
                       />
                       <ArrowPathIcon v-if="loading" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-600 animate-spin" />
                     </div>
@@ -147,6 +146,8 @@ const results = ref([])
 const loading = ref(false)
 const searchInput = ref(null)
 
+let searchRequestId = 0
+
 const configs = {
   cie10: {
     title: 'Buscar diagnóstico CIE-10',
@@ -174,8 +175,13 @@ const configs = {
   },
 }
 
-const focusInput = () => {
-  searchInput.value?.focus()
+const focusInput = async () => {
+  await nextTick()
+
+  if (!props.show || !searchInput.value) return
+
+  searchInput.value.focus()
+  searchInput.value.select()
 }
 
 const config = computed(() => configs[props.mode] || configs.cie10)
@@ -189,24 +195,41 @@ const debouncedSearch = () => {
 const doSearch = async () => {
   const term = search.value.trim()
   const minChars = props.mode === 'especialidad' ? 2 : 1
-  // ↑ Cambiamos a 1 en lugar de 3, para que nacionalidad muestre todos desde la primera letra
+
+  const requestId = ++searchRequestId
 
   if (term.length < minChars) {
     results.value = []
+    loading.value = false
     return
   }
 
   loading.value = true
+
   try {
     const params = { q: term }
-    if (props.mode === 'especialidad' && props.tipo) params.tipo = props.tipo
+
+    if (props.mode === 'especialidad' && props.tipo) {
+      params.tipo = props.tipo
+    }
+
     const { data } = await api.get(config.value.endpoint, { params })
+
+    // Ignorar respuestas de búsquedas anteriores
+    if (requestId !== searchRequestId) return
+
     results.value = data.data || []
+
   } catch (e) {
-    console.error('Search error', e)
+    if (requestId !== searchRequestId) return
+
+    console.error('Search error:', e)
     results.value = []
+
   } finally {
-    loading.value = false
+    if (requestId === searchRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -216,28 +239,28 @@ const selectItem = (item) => {
 }
 
 watch(() => props.show, async (val) => {
-  if (!val) return
+  if (!val) {
+    clearTimeout(debounceTimer)
+    loading.value = false
+    return
+  }
 
   search.value = ''
   results.value = []
 
-  // Cargar nacionalidades al abrir (sin esperar a escribir)
+  // Cargar nacionalidades al abrir
   if (props.mode === 'nacionalidad') {
     loading.value = true
+
     try {
       const { data } = await api.get(config.value.endpoint)
       results.value = data.data || []
     } catch (e) {
-      console.error(e)
+      console.error('Error al cargar nacionalidades:', e)
     } finally {
       loading.value = false
     }
   }
-
-  // Esperar a que termine la transición y luego enfocar
-  setTimeout(() => {
-    searchInput.value?.focus()
-  }, 400)  // 300ms transición + margen
 })
 
 </script>
