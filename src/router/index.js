@@ -69,6 +69,12 @@ const routes = [
     component: () => import('../views/auth/ResetPasswordView.vue'),
     meta: { public: true }
   },
+  {
+    path: '/report-verify',
+    name: 'report-verify',
+    component: () => import('../views/auth/ReportVerifyView.vue'),
+    meta: { public: true }
+  },
 
 
 ]
